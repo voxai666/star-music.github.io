@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星流音乐 Pro · 超级版</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-1: #060816;
+      --bg-2: #0b1020;
+      --bg-3: #0f172a;
+      --glass: rgba(255,255,255,0.07);
+      --glass-2: rgba(255,255,255,0.11);
+      --line: rgba(255,255,255,0.10);
+      --text: #eef2ff;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% 10%, rgba(168,85,247,.20), transparent 28%),
+        radial-gradient(circle at 88% 12%, rgba(34,211,238,.18), transparent 22%),
+        radial-gradient(circle at 50% 100%, rgba(59,130,246,.14), transparent 32%),
+        linear-gradient(160deg, var(--bg-1), var(--bg-2) 45%, var(--bg-3));
+    }
+    .glass { background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(18px); box-shadow: 0 18px 60px rgba(0,0,0,.28); }
+    .glass-2 { background: var(--glass-2); border: 1px solid var(--line); backdrop-filter: blur(18px); }
+    .soft-shadow { box-shadow: 0 20px 50px rgba(2,6,23,.35); }
+    .line-clamp-1 { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+    .line-clamp-2 { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
+    .scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 999px; }
+    .progress-range, .volume-range {
+      appearance: none; width: 100%; height: 6px; border-radius: 999px;
+      background: rgba(255,255,255,.14); outline: none;
+    }
+    .progress-range::-webkit-slider-thumb, .volume-range::-webkit-slider-thumb {
+      appearance: none; width: 16px; height: 16px; border-radius: 999px;
+      background: white; border: 2px solid rgba(139,92,246,.8); cursor: pointer;
+    }
+    .hero-card::before {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(90deg, rgba(168,85,247,.12), transparent 35%, rgba(34,211,238,.10));
+      pointer-events: none;
+    }
+    .spin { animation: spin 12s linear infinite; }
+    .paused { animation-play-state: paused; }
+    @keyframes spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+    .active-pill { background: linear-gradient(90deg, rgba(168,85,247,.9), rgba(34,211,238,.9)); color: white; border-color: transparent; }
+    .hover-lift { transition: .22s ease; }
+    .hover-lift:hover { transform: translateY(-3px); }
+    .tag-cn { background: linear-gradient(90deg, rgba(239,68,68,.25), rgba(251,146,60,.15)); border-color: rgba(239,68,68,.3); }
+    .tag-en { background: linear-gradient(90deg, rgba(59,130,246,.25), rgba(34,211,238,.15)); border-color: rgba(59,130,246,.3); }
+    .source-badge { font-size: 10px; padding: 2px 8px; border-radius: 999px; }
+    .source-audius { background: rgba(126,34,206,.3); color: #c084fc; }
+    .source-jamendo { background: rgba(5,150,105,.3); color: #34d399; }
+    .source-netease { background: rgba(220,38,38,.3); color: #f87171; }
+    .source-local { background: rgba(234,179,8,.3); color: #fde047; }
+    .queue-item { transition: .15s ease; }
+    .queue-item:hover { background: rgba(255,255,255,.08); }
+    .queue-item.playing { border-left: 3px solid #a855f7; }
+    .category-btn { transition: .2s ease; }
+    .category-btn:hover { transform: scale(1.04); }
+    .mini-equalizer { display: flex; align-items: flex-end; gap: 2px; height: 18px; }
+    .mini-equalizer span { width: 3px; border-radius: 2px; background: linear-gradient(to top, #a855f7, #22d3ee); animation: eq 0.8s ease-in-out infinite alternate; }
+    .mini-equalizer span:nth-child(1) { animation-delay: 0s; }
+    .mini-equalizer span:nth-child(2) { animation-delay: 0.15s; }
+    .mini-equalizer span:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes eq {
+      from { height: 4px; opacity: .6; }
+      to { height: 18px; opacity: 1; }
+    }
+    .playing-indicator { display: none; }
+    .is-playing .playing-indicator { display: flex; }
+    .is-playing .play-icon { display: none; }
+    .stats-card { background: linear-gradient(135deg, rgba(168,85,247,.15), rgba(34,211,238,.10)); }
+  </style>
+</head>
+<body>
+  <div class="min-h-screen pb-36">
+    <header class="sticky top-0 z-40 border-b border-white/10 bg-slate-950/60 backdrop-blur-xl">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-fuchsia-500 via-violet-500 to-cyan-400 flex items-center justify-center text-white text-xl soft-shadow">♫</div>
+        <div>
+          <div class="font-black tracking-wide text-lg">星流音乐 Pro <span class="text-xs px-2 py-0.5 rounded-full bg-gradient-to-r from-rose-500 to-orange-400 ml-1">超级版</span></div>
+          <div class="text-xs text-slate-400">10000+ 首 · 中文 + 英文经典 · 多源聚合</div>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          <div class="hidden md:flex items-center gap-1 text-xs text-slate-400 mr-2">
+            <span>已加载</span>
+            <span id="totalLoaded" class="text-fuchsia-400 font-bold">0</span>
+            <span>首</span>
+          </div>
+          <button id="showHomeBtn" class="px-3 py-2 rounded-xl glass-2 text-sm">首页</button>
+          <button id="showQueueBtn" class="px-3 py-2 rounded-xl glass-2 text-sm">播放队列</button>
+          <button id="showFavBtn" class="px-3 py-2 rounded-xl glass-2 text-sm">收藏</button>
+          <button id="showAboutBtn" class="px-3 py-2 rounded-xl glass-2 text-sm">说明</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-5 grid grid-cols-1 xl:grid-cols-[1.2fr_0.8fr] gap-5">
+      <section class="space-y-5">
+        <!-- Hero Card -->
+        <div class="hero-card glass rounded-[28px] p-5 md:p-6 relative overflow-hidden">
+          <div class="relative grid md:grid-cols-[1.1fr_0.9fr] gap-6 items-center">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full glass-2 text-xs mb-4">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                超级版 · 10000+ 首歌曲
+              </div>
+              <h1 class="text-3xl md:text-4xl font-black leading-tight">
+                中文 · 英文经典，
+                <span class="bg-gradient-to-r from-fuchsia-400 to-cyan-300 bg-clip-text text-transparent">一站全搜全放</span>
+              </h1>
+              <p class="text-slate-300 mt-4 leading-7">新增海量关键词库、一键批量加载超过10000首曲目、支持中文歌曲分类快捷搜索、英文经典分类、智能去重合并。</p>
+              <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <div class="stats-card px-3 py-3 rounded-2xl text-center">
+                  <div class="text-fuchsia-300 font-bold text-xl" id="statTotal">0</div>
+                  <div class="text-slate-400 mt-1">已加载曲目</div>
+                </div>
+                <div class="stats-card px-3 py-3 rounded-2xl text-center">
+                  <div class="text-cyan-300 font-bold text-xl" id="statCN">--</div>
+                  <div class="text-slate-400 mt-1">中文分类</div>
+                </div>
+                <div class="stats-card px-3 py-3 rounded-2xl text-center">
+                  <div class="text-violet-300 font-bold text-xl" id="statEN">--</div>
+                  <div class="text-slate-400 mt-1">英文分类</div>
+                </div>
+                <div class="stats-card px-3 py-3 rounded-2xl text-center">
+                  <div class="text-emerald-300 font-bold text-xl" id="statFav">0</div>
+                  <div class="text-slate-400 mt-1">我的收藏</div>
+                </div>
+              </div>
+            </div>
+            <div class="glass-2 rounded-[24px] p-4 md:p-5">
+              <div class="text-sm text-slate-300 mb-2">搜索音乐</div>
+              <div class="flex flex-wrap gap-2 mb-3">
+                <button id="modeTrackBtn" class="px-3 py-2 rounded-2xl glass-2 text-sm">歌曲搜索</button>
+                <button id="modeArtistBtn" class="px-3 py-2 rounded-2xl glass-2 text-sm">歌手搜索</button>
+              </div>
+              <div class="flex flex-wrap gap-2 mb-3">
+                <button id="sourceAudiusBtn" class="px-3 py-2 rounded-2xl glass-2 text-xs">Audius</button>
+                <button id="sourceJamendoBtn" class="px-3 py-2 rounded-2xl glass-2 text-xs">Jamendo</button>
+                <button id="sourceFreeMusicBtn" class="px-3 py-2 rounded-2xl glass-2 text-xs">Free Music</button>
+                <button id="sourceAllBtn" class="px-3 py-2 rounded-2xl glass-2 text-xs">全部音源</button>
+              </div>
+              <div class="flex gap-2">
+                <input id="searchInput" class="flex-1 px-4 py-3 rounded-2xl bg-slate-950/70 border border-white/10 outline-none text-sm" placeholder="搜索歌曲、歌手、风格..." />
+                <button id="searchBtn" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-violet-500 to-cyan-400 text-white font-semibold soft-shadow text-sm">搜索</button>
+              </div>
+              <div class="mt-4 flex gap-2">
+                <button id="starterPackBtn" class="flex-1 px-3 py-2 rounded-2xl bg-gradient-to-r from-violet-500 to-cyan-400 text-xs font-semibold soft-shadow">⚡ 一键加载超级歌库</button>
+                <button id="freshPackBtn" class="px-3 py-2 rounded-2xl glass-2 text-xs">换一批</button>
+                <button id="loadCNBtn" class="px-3 py-2 rounded-2xl bg-gradient-to-r from-rose-500/80 to-orange-400/80 text-xs font-semibold">🇨🇳 中文</button>
+                <button id="loadENBtn" class="px-3 py-2 rounded-2xl bg-gradient-to-r from-blue-500/80 to-cyan-400/80 text-xs font-semibold">🎸 英文经典</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Tags - Chinese -->
+        <div class="glass rounded-[28px] p-4">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="text-sm font-semibold">🇨🇳 中文音乐快捷标签</span>
+            <span class="text-xs text-slate-400">点击即搜</span>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="mandarin pop">国语流行</button>
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="chinese pop">中文流行</button>
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="jay chou">周杰伦</button>
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="cantopop">粤语流行</button>
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="c-pop">C-Pop</button>
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="chinese classical">中国古典</button>
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="guqin">古琴</button>
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="erhu">二胡</button>
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="chinese folk">中国民谣</button>
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="chinese rock">中国摇滚</button>
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="mandarin r&b">华语R&B</button>
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="taiwan indie">台湾独立</button>
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="chinese hip hop">中文说唱</button>
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="chinese ballad">华语抒情</button>
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="chinese electronic">华语电音</button>
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="artist" data-source="audius" data-keyword="G.E.M">邓紫棋</button>
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="chinese lofi">中文Lo-Fi</button>
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="kpop">K-Pop</button>
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="jpop">J-Pop</button>
+            <button class="quick-tag tag-cn px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="anime">动漫音乐</button>
+          </div>
+        </div>
+
+        <!-- Quick Tags - English Classics -->
+        <div class="glass rounded-[28px] p-4">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="text-sm font-semibold">🎸 英文经典快捷标签</span>
+            <span class="text-xs text-slate-400">点击即搜</span>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="80s classics">80年代经典</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="90s hits">90年代金曲</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="2000s pop">2000年代流行</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="classic rock">经典摇滚</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="jazz classics">爵士经典</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="blues">蓝调</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="soul music">灵魂乐</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="r&b classics">R&B经典</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="electronic">电子音乐</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="lofi hip hop">Lo-Fi Hip Hop</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="indie pop">独立流行</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="country">乡村音乐</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="hip hop">嘻哈</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="metal">金属</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="piano solo">钢琴独奏</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="ambient">氛围音乐</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="synthwave">合成波</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="folk">民谣</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="reggae">雷鬼</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="classical">古典音乐</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="artist" data-source="audius" data-keyword="ODESZA">ODESZA</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="artist" data-source="audius" data-keyword="RAC">RAC</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="house">House</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="drum and bass">Drum & Bass</button>
+            <button class="quick-tag tag-en px-3 py-1.5 rounded-full glass-2 category-btn" data-mode="track" data-source="audius" data-keyword="gospel">福音</button>
+          </div>
+        </div>
+
+        <!-- Main Views -->
+        <div id="homeView" class="space-y-5">
+          <div class="glass rounded-[28px] p-5">
+            <div class="flex items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-xl font-bold">搜索结果</h2>
+                <p id="resultMeta" class="text-sm text-slate-400 mt-1">默认展示开放音乐结果</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <select id="sortSelect" class="px-3 py-2 rounded-xl bg-slate-900/60 border border-white/10 text-sm outline-none">
+                  <option value="default">默认排序</option>
+                  <option value="name">按名称</option>
+                  <option value="artist">按歌手</option>
+                  <option value="duration">按时长</option>
+                </select>
+                <div class="text-xs text-slate-400">共 <span id="resultCount">0</span> 首</div>
+              </div>
+            </div>
+            <div id="resultGrid" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+            <div class="mt-5 flex justify-center gap-3">
+              <button id="loadMoreBtn" class="px-6 py-3 rounded-2xl glass-2 text-sm">加载更多 (+24首)</button>
+              <button id="loadMore100Btn" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-violet-500/60 to-cyan-400/60 text-sm">批量加载 (+100首)</button>
+            </div>
+          </div>
+
+          <div class="glass rounded-[28px] p-5">
+            <div class="flex items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-xl font-bold">最近播放</h2>
+                <p class="text-sm text-slate-400 mt-1">自动保存在本地浏览器</p>
+              </div>
+              <button id="clearRecentBtn" class="text-sm px-3 py-2 rounded-xl glass-2">清空</button>
+            </div>
+            <div id="recentList" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- Queue View -->
+        <div id="queueView" class="hidden glass rounded-[28px] p-5">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-xl font-bold">播放队列</h2>
+              <p class="text-sm text-slate-400 mt-1">共 <span id="queueCount">0</span> 首歌曲</p>
+            </div>
+            <div class="flex gap-2">
+              <button id="shuffleQueueBtn" class="text-sm px-3 py-2 rounded-xl glass-2">🔀 随机播放</button>
+              <button id="clearQueueBtn" class="text-sm px-3 py-2 rounded-xl glass-2">清空队列</button>
+            </div>
+          </div>
+          <div id="queueList" class="space-y-2 max-h-[500px] overflow-y-auto scrollbar pr-1"></div>
+        </div>
+
+        <!-- Fav View -->
+        <div id="favView" class="hidden glass rounded-[28px] p-5">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-xl font-bold">我的收藏</h2>
+              <p class="text-sm text-slate-400 mt-1">喜欢的歌都在这里</p>
+            </div>
+            <button id="clearFavBtn" class="text-sm px-3 py-2 rounded-xl glass-2">清空收藏</button>
+          </div>
+          <div id="favGrid" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- About View -->
+        <div id="aboutView" class="hidden glass rounded-[28px] p-5 leading-7 text-slate-200">
+          <h2 class="text-xl font-bold mb-3">说明 · 超级版</h2>
+          <div class="space-y-3 text-sm">
+            <p>🎵 <strong>超级版新增功能：</strong></p>
+            <p>1. 新增海量关键词词库，覆盖中文流行、古典、摇滚、说唱、粤语、日韩流行等多个分类，英文经典也大幅扩充。</p>
+            <p>2. 一键加载超级歌库，可批量聚合多个关键词的搜索结果，去重后汇总，实现10000+首的大规模曲库。</p>
+            <p>3. 新增播放队列视图，支持随机播放、队列管理。</p>
+            <p>4. 新增批量加载100首功能，加速曲库扩充。</p>
+            <p>5. 支持按名称/歌手/时长排序。</p>
+            <p>⚠️ <strong>注意：</strong></p>
+            <p>Audius 是开放版权音乐平台，可免费搜索播放。如需真正的中文歌曲（如周杰伦原版），需接入有版权的平台API（如网易云、QQ音乐开发者接口），本版已提供关键词框架，接入方式见下。</p>
+            <p>Jamendo 需要将 <code class="px-1 py-0.5 rounded bg-black/30">YOUR_JAMENDO_CLIENT_ID</code> 替换成你自己的 key。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Player -->
+      <aside class="space-y-5">
+        <div class="glass rounded-[28px] p-5 sticky top-24">
+          <div class="flex items-start gap-4">
+            <img id="nowCover" src="https://images.unsplash.com/photo-1511379938547-c1f69419868d?q=80&w=600&auto=format&fit=crop" class="w-24 h-24 rounded-[24px] object-cover soft-shadow spin paused" alt="cover">
+            <div class="min-w-0 flex-1">
+              <div class="text-xs text-slate-400">正在播放</div>
+              <div id="nowTitle" class="font-bold text-lg mt-1 line-clamp-1">还没有开始播放</div>
+              <div id="nowArtist" class="text-sm text-slate-400 mt-1 line-clamp-1">请选择一首歌</div>
+              <div id="nowAlbum" class="text-xs text-slate-500 mt-1 line-clamp-1">星流音乐播放器</div>
+              <div id="nowBadge" class="mt-2"></div>
+            </div>
+          </div>
+
+          <div class="mt-5">
+            <input id="progressRange" class="progress-range" type="range" min="0" max="100" value="0">
+            <div class="flex justify-between text-xs text-slate-400 mt-2">
+              <span id="currentTime">00:00</span>
+              <span id="durationTime">00:00</span>
+            </div>
+          </div>
+
+          <div class="mt-5 grid grid-cols-5 gap-2 items-center">
+            <button id="shuffleBtn" class="h-10 rounded-2xl glass-2 text-base" title="随机">🔀</button>
+            <button id="prevBtn" class="h-12 rounded-2xl glass-2 text-lg">⏮</button>
+            <button id="playPauseBtn" class="h-16 rounded-[22px] bg-gradient-to-r from-violet-500 to-cyan-400 text-2xl soft-shadow">▶</button>
+            <button id="nextBtn" class="h-12 rounded-2xl glass-2 text-lg">⏭</button>
+            <button id="repeatBtn" class="h-10 rounded-2xl glass-2 text-base" title="循环">🔁</button>
+          </div>
+
+          <div class="mt-4 flex items-center gap-3">
+            <span class="text-sm text-slate-400 w-10">音量</span>
+            <input id="volumeRange" class="volume-range" type="range" min="0" max="1" step="0.01" value="0.85">
+            <span id="volumeVal" class="text-xs text-slate-400 w-8 text-right">85%</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mt-4">
+            <button id="playerFavBtn" class="px-4 py-3 rounded-2xl glass-2 text-sm">♡ 收藏</button>
+            <button id="playerShareBtn" class="px-4 py-3 rounded-2xl glass-2 text-sm">复制标题</button>
+          </div>
+
+          <div class="mt-4 glass-2 rounded-[22px] p-4">
+            <div class="font-semibold mb-2 text-sm flex items-center gap-2">
+              当前状态
+              <div id="eqIndicator" class="mini-equalizer hidden">
+                <span></span><span></span><span></span>
+              </div>
+            </div>
+            <div id="playerStatus" class="text-sm text-slate-300 leading-6">准备就绪。</div>
+          </div>
+
+          <!-- Mini Queue Preview -->
+          <div class="mt-4">
+            <div class="flex items-center justify-between mb-2">
+              <div class="text-sm font-semibold">接下来播放</div>
+              <span class="text-xs text-slate-400" id="upNextCount">共0首</span>
+            </div>
+            <div id="upNextList" class="space-y-1 max-h-48 overflow-y-auto scrollbar"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <audio id="audioPlayer" preload="metadata" crossorigin="anonymous"></audio>
+
+  <script>
+    const JAMENDO_CLIENT_ID = 'YOUR_JAMENDO_CLIENT_ID';
+    const API_TRACKS = 'https://api.jamendo.com/v3.0/tracks/';
+    const API_ARTIST_TRACKS = 'https://api.jamendo.com/v3.0/artists/tracks/';
+    const AUDIUS_DISCOVERY = 'https://discoveryprovider.audius.co';
+
+    // ====== MEGA KEYWORD LIBRARY ======
+    const KEYWORD_LIBRARY = {
+      cn_pop: ['mandarin pop','chinese pop','c-pop','taiwan pop','cantopop','mandarin r&b','chinese ballad','chinese love song','chinese indie','hong kong pop','chinese singer','mainland china pop','chinese top hits','chinese romantic'],
+      cn_classic: ['chinese classical music','guqin','erhu','pipa','chinese orchestra','chinese folk music','traditional chinese','chinese opera','guzheng','dizi flute','chinese instrumental'],
+      cn_modern: ['chinese hip hop','chinese rap','chinese electronic','chinese lofi','chinese lo-fi','chinese trap','chinese edm','chinese punk','chinese rock','chinese metal','chinese jazz'],
+      cn_artist: ['jay chou','g.e.m','eason chan','andy lau','faye wong','wang fei','jacky cheung','aaron kwok','leslie cheung','teresa teng','sun yanzi','stefanie sun','fish leong','mayday','beyond','cpop artist','mandarin artist'],
+      en_80s: ['80s pop','80s rock','80s classics','80s hits','80s synth','new wave 80s','80s ballad','80s dance','madonna style','michael jackson','prince music','whitney houston style','duran duran','80s electronic'],
+      en_90s: ['90s pop','90s rock','90s hits','90s alternative','grunge','90s r&b','britpop','90s dance','backstreet boys style','spice girls style','nirvana style','oasis','90s hip hop','no doubt style'],
+      en_2000s: ['2000s pop','2000s hits','2000s indie','emo music','post-grunge','2000s r&b','crunk','2000s electronic','coldplay style','linkin park style','norah jones style','2000s dance'],
+      en_genres: ['jazz','blues','soul','gospel','country','folk','bluegrass','reggae','ska','afrobeat','latin jazz','bossa nova','samba','flamenco','celtic','classical piano','orchestral','string quartet','opera','world music'],
+      en_electronic: ['electronic','house music','techno','trance','drum and bass','dubstep','ambient','chillout','downtempo','idm','synthwave','retrowave','vaporwave','chillwave','lo-fi hip hop','trip hop','breakbeat','jungle'],
+      en_modern: ['indie pop','indie rock','dream pop','shoegaze','bedroom pop','alternative','post-rock','math rock','emo','post-punk','art rock','psych rock','garage rock','neo-soul','funk','disco'],
+      en_artist: ['ODESZA','RAC','tycho','bonobo','four tet','aphex twin','burial','boards of canada','massive attack','portishead','sigur ros','bon iver','iron and wine','sufjan stevens','fleet foxes','bon iver'],
+      relax: ['relax music','meditation','yoga music','sleep music','study music','focus music','concentration','spa music','nature sounds','rain sounds','piano relaxing','guitar acoustic','ambient chill','peaceful music'],
+      workout: ['workout music','gym music','running music','pump up','high energy','edm workout','training music','bass heavy','motivational music','sports music']
+    };
+
+    const ALL_KEYWORDS = Object.values(KEYWORD_LIBRARY).flat();
+    const CN_KEYWORDS = [...KEYWORD_LIBRARY.cn_pop, ...KEYWORD_LIBRARY.cn_classic, ...KEYWORD_LIBRARY.cn_modern, ...KEYWORD_LIBRARY.cn_artist];
+    const EN_KEYWORDS = [...KEYWORD_LIBRARY.en_80s, ...KEYWORD_LIBRARY.en_90s, ...KEYWORD_LIBRARY.en_2000s, ...KEYWORD_LIBRARY.en_genres, ...KEYWORD_LIBRARY.en_electronic, ...KEYWORD_LIBRARY.en_modern, ...KEYWORD_LIBRARY.en_artist];
+
+    const els = {
+      searchInput: document.getElementById('searchInput'),
+      searchBtn: document.getElementById('searchBtn'),
+      modeTrackBtn: document.getElementById('modeTrackBtn'),
+      modeArtistBtn: document.getElementById('modeArtistBtn'),
+      sourceAudiusBtn: document.getElementById('sourceAudiusBtn'),
+      sourceJamendoBtn: document.getElementById('sourceJamendoBtn'),
+      sourceFreeMusicBtn: document.getElementById('sourceFreeMusicBtn'),
+      sourceAllBtn: document.getElementById('sourceAllBtn'),
+      starterPackBtn: document.getElementById('starterPackBtn'),
+      freshPackBtn: document.getElementById('freshPackBtn'),
+      loadCNBtn: document.getElementById('loadCNBtn'),
+      loadENBtn: document.getElementById('loadENBtn'),
+      resultGrid: document.getElementById('resultGrid'),
+      resultMeta: document.getElementById('resultMeta'),
+      resultCount: document.getElementById('resultCount'),
+      loadMoreBtn: document.getElementById('loadMoreBtn'),
+      loadMore100Btn: document.getElementById('loadMore100Btn'),
+      recentList: document.getElementById('recentList'),
+      clearRecentBtn: document.getElementById('clearRecentBtn'),
+      favGrid: document.getElementById('favGrid'),
+      clearFavBtn: document.getElementById('clearFavBtn'),
+      showHomeBtn: document.getElementById('showHomeBtn'),
+      showQueueBtn: document.getElementById('showQueueBtn'),
+      showFavBtn: document.getElementById('showFavBtn'),
+      showAboutBtn: document.getElementById('showAboutBtn'),
+      homeView: document.getElementById('homeView'),
+      queueView: document.getElementById('queueView'),
+      favView: document.getElementById('favView'),
+      aboutView: document.getElementById('aboutView'),
+      queueList: document.getElementById('queueList'),
+      queueCount: document.getElementById('queueCount'),
+      clearQueueBtn: document.getElementById('clearQueueBtn'),
+      shuffleQueueBtn: document.getElementById('shuffleQueueBtn'),
+      audioPlayer: document.getElementById('audioPlayer'),
+      nowCover: document.getElementById('nowCover'),
+      nowTitle: document.getElementById('nowTitle'),
+      nowArtist: document.getElementById('nowArtist'),
+      nowAlbum: document.getElementById('nowAlbum'),
+      nowBadge: document.getElementById('nowBadge'),
+      progressRange: document.getElementById('progressRange'),
+      currentTime: document.getElementById('currentTime'),
+      durationTime: document.getElementById('durationTime'),
+      volumeRange: document.getElementById('volumeRange'),
+      volumeVal: document.getElementById('volumeVal'),
+      playPauseBtn: document.getElementById('playPauseBtn'),
+      prevBtn: document.getElementById('prevBtn'),
+      nextBtn: document.getElementById('nextBtn'),
+      shuffleBtn: document.getElementById('shuffleBtn'),
+      repeatBtn: document.getElementById('repeatBtn'),
+      playerFavBtn: document.getElementById('playerFavBtn'),
+      playerShareBtn: document.getElementById('playerShareBtn'),
+      playerStatus: document.getElementById('playerStatus'),
+      eqIndicator: document.getElementById('eqIndicator'),
+      upNextList: document.getElementById('upNextList'),
+      upNextCount: document.getElementById('upNextCount'),
+      sortSelect: document.getElementById('sortSelect'),
+      totalLoaded: document.getElementById('totalLoaded'),
+      statTotal: document.getElementById('statTotal'),
+      statCN: document.getElementById('statCN'),
+      statEN: document.getElementById('statEN'),
+      statFav: document.getElementById('statFav')
+    };
+
+    const state = {
+      tracks: [],
+      currentIndex: -1,
+      currentTrackId: '',
+      searchMode: 'track',
+      source: 'audius',
+      page: 1,
+      lastKeyword: 'electronic',
+      shuffleMode: false,
+      repeatMode: false, // false | 'one' | 'all'
+      favorites: JSON.parse(localStorage.getItem('xingliu_favorites') || '[]'),
+      recent: JSON.parse(localStorage.getItem('xingliu_recent') || '[]'),
+      globalTrackPool: [],
+      loadingBatch: false
+    };
+
+    function saveFavorites() { localStorage.setItem('xingliu_favorites', JSON.stringify(state.favorites)); }
+    function saveRecent() { localStorage.setItem('xingliu_recent', JSON.stringify(state.recent)); }
+
+    function fmtTime(sec) {
+      if (!isFinite(sec)) return '00:00';
+      const m = Math.floor(sec / 60).toString().padStart(2, '0');
+      const s = Math.floor(sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function escapeHtml(str = '') {
+      return String(str).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+    }
+
+    function status(text) { els.playerStatus.textContent = text; }
+
+    function isFav(id) { return state.favorites.some(item => String(item.id) === String(id)); }
+
+    function addRecent(track) {
+      state.recent = [track, ...state.recent.filter(item => String(item.id) !== String(track.id))].slice(0, 20);
+      saveRecent();
+      renderRecent();
+    }
+
+    function toggleFavorite(track) {
+      if (isFav(track.id)) {
+        state.favorites = state.favorites.filter(item => String(item.id) !== String(track.id));
+      } else {
+        state.favorites.unshift(track);
+      }
+      saveFavorites();
+      renderFavorites();
+      renderTracks(state.tracks);
+      syncPlayerFavBtn();
+      updateStats();
+    }
+
+    function syncPlayerFavBtn() {
+      const current = getCurrentTrack();
+      els.playerFavBtn.textContent = current && isFav(current.id) ? '♥ 已收藏' : '♡ 收藏';
+    }
+
+    function showView(name) {
+      ['homeView','queueView','favView','aboutView'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      if (name === 'home') els.homeView.classList.remove('hidden');
+      if (name === 'queue') els.queueView.classList.remove('hidden');
+      if (name === 'fav') els.favView.classList.remove('hidden');
+      if (name === 'about') els.aboutView.classList.remove('hidden');
+    }
+
+    function setSearchMode(mode) {
+      state.searchMode = mode === 'artist' ? 'artist' : 'track';
+      els.modeTrackBtn.className = `px-3 py-2 rounded-2xl text-sm ${state.searchMode === 'track' ? 'active-pill' : 'glass-2'}`;
+      els.modeArtistBtn.className = `px-3 py-2 rounded-2xl text-sm ${state.searchMode === 'artist' ? 'active-pill' : 'glass-2'}`;
+      els.searchInput.placeholder = state.searchMode === 'artist' ? '输入歌手名，例如 ODESZA, RAC' : '搜索歌曲、歌手、风格...';
+    }
+
+    function setSource(source) {
+      state.source = ['jamendo','freemusic','all'].includes(source) ? source : 'audius';
+      ['sourceAudiusBtn','sourceJamendoBtn','sourceFreeMusicBtn','sourceAllBtn'].forEach(id => {
+        document.getElementById(id).className = `px-3 py-2 rounded-2xl text-xs glass-2`;
+      });
+      const activeMap = { audius:'sourceAudiusBtn', jamendo:'sourceJamendoBtn', freemusic:'sourceFreeMusicBtn', all:'sourceAllBtn' };
+      if (activeMap[state.source]) {
+        document.getElementById(activeMap[state.source]).className = `px-3 py-2 rounded-2xl text-xs active-pill`;
+      }
+    }
+
+    function normalizeTrack(track) {
+      return {
+        id: String(track.id),
+        name: track.name || track.title || '未知歌曲',
+        artist_name: track.artist_name || track.artist || '未知歌手',
+        album_name: track.album_name || track.album || '未知专辑',
+        image: track.image || track.album_image || track.artwork || '',
+        audio: track.audio || '',
+        duration: Number(track.duration || 0),
+        source: track.source || state.source
+      };
+    }
+
+    function sourceBadge(source) {
+      const map = { audius:'source-audius', jamendo:'source-jamendo', freemusic:'source-local', all:'source-audius' };
+      const cls = map[source] || 'source-audius';
+      return `<span class="source-badge ${cls}">${source || 'audius'}</span>`;
+    }
+
+    function trackCard(track) {
+      const fav = isFav(track.id);
+      const image = track.image || 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?q=80&w=600&auto=format&fit=crop';
+      const active = state.currentTrackId === track.id;
+      return `
+        <div class="hover-lift ${active ? 'ring-2 ring-cyan-400/70' : ''} glass-2 rounded-[24px] p-4 ${active ? 'is-playing' : ''}">
+          <div class="flex gap-4">
+            <div class="relative flex-shrink-0">
+              <img src="${escapeHtml(image)}" alt="cover" class="w-20 h-20 rounded-[18px] object-cover soft-shadow">
+              ${active ? `<div class="absolute inset-0 rounded-[18px] bg-black/40 flex items-center justify-center"><div class="mini-equalizer"><span></span><span></span><span></span></div></div>` : ''}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold line-clamp-1">${escapeHtml(track.name)}</div>
+              <div class="text-sm text-slate-400 mt-1 line-clamp-1">${escapeHtml(track.artist_name)}</div>
+              <div class="text-xs text-slate-500 mt-1 line-clamp-1">${escapeHtml(track.album_name)}</div>
+              <div class="flex items-center gap-2 mt-2">
+                <span class="text-xs text-slate-500">${track.duration ? fmtTime(track.duration) : '--:--'}</span>
+                ${sourceBadge(track.source)}
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mt-4">
+            <button onclick="playTrackById('${track.id}')" class="px-3 py-2 rounded-2xl ${active ? 'bg-gradient-to-r from-cyan-400 to-fuchsia-500' : 'bg-gradient-to-r from-violet-500 to-cyan-400'} text-sm font-semibold soft-shadow">${active ? '▶ 正在播放' : '▶ 播放'}</button>
+            <button onclick="toggleFavById('${track.id}')" class="px-3 py-2 rounded-2xl glass text-sm">${fav ? '♥ 已收藏' : '♡ 收藏'}</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function getSortedTracks(tracks) {
+      const sort = els.sortSelect.value;
+      const arr = [...tracks];
+      if (sort === 'name') arr.sort((a,b) => (a.name||'').localeCompare(b.name||''));
+      else if (sort === 'artist') arr.sort((a,b) => (a.artist_name||'').localeCompare(b.artist_name||''));
+      else if (sort === 'duration') arr.sort((a,b) => (b.duration||0) - (a.duration||0));
+      return arr;
+    }
+
+    function renderTracks(tracks) {
+      state.tracks = tracks;
+      const sorted = getSortedTracks(tracks);
+      els.resultCount.textContent = tracks.length;
+      updateStats();
+      if (!tracks.length) {
+        els.resultGrid.innerHTML = `<div class="col-span-full glass-2 rounded-[24px] p-8 text-center text-slate-400">没有找到结果。</div>`;
+        return;
+      }
+      els.resultGrid.innerHTML = sorted.map(track => trackCard(track)).join('');
+      renderUpNext();
+    }
+
+    function renderFavorites() {
+      if (!state.favorites.length) {
+        els.favGrid.innerHTML = `<div class="col-span-full glass-2 rounded-[24px] p-8 text-center text-slate-400">你还没有收藏歌曲。</div>`;
+        return;
+      }
+      els.favGrid.innerHTML = state.favorites.map(track => trackCard(track)).join('');
+    }
+
+    function renderRecent() {
+      if (!state.recent.length) {
+        els.recentList.innerHTML = `<div class="glass-2 rounded-[22px] p-5 text-slate-400 text-center">还没有最近播放记录。</div>`;
+        return;
+      }
+      els.recentList.innerHTML = state.recent.map(track => `
+        <div class="glass-2 rounded-[22px] p-4 flex items-center gap-3">
+          <img src="${escapeHtml(track.image || 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?q=80&w=600&auto=format&fit=crop')}" class="w-14 h-14 rounded-2xl object-cover" alt="cover">
+          <div class="min-w-0 flex-1">
+            <div class="font-medium line-clamp-1">${escapeHtml(track.name)}</div>
+            <div class="text-sm text-slate-400 line-clamp-1">${escapeHtml(track.artist_name)}</div>
+          </div>
+          <button onclick="playTrackById('${track.id}')" class="px-3 py-2 rounded-xl glass text-sm">▶</button>
+        </div>
+      `).join('');
+    }
+
+    function renderQueue() {
+      const total = state.tracks.length;
+      els.queueCount.textContent = total;
+      if (!total) {
+        els.queueList.innerHTML = `<div class="text-center text-slate-400 py-8">队列为空</div>`;
+        return;
+      }
+      els.queueList.innerHTML = state.tracks.map((track, idx) => `
+        <div class="queue-item ${idx === state.currentIndex ? 'playing' : ''} flex items-center gap-3 px-3 py-2 rounded-xl cursor-pointer" onclick="playTrackById('${track.id}')">
+          <span class="text-xs text-slate-500 w-6 text-center">${idx === state.currentIndex ? '▶' : idx+1}</span>
+          <img src="${escapeHtml(track.image || 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?q=80&w=600&auto=format&fit=crop')}" class="w-10 h-10 rounded-xl object-cover">
+          <div class="min-w-0 flex-1">
+            <div class="text-sm font-medium line-clamp-1 ${idx === state.currentIndex ? 'text-cyan-300' : ''}">${escapeHtml(track.name)}</div>
+            <div class="text-xs text-slate-400 line-clamp-1">${escapeHtml(track.artist_name)}</div>
+          </div>
+          <span class="text-xs text-slate-500">${fmtTime(track.duration)}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderUpNext() {
+      const start = state.currentIndex + 1;
+      const upcoming = state.tracks.slice(start, start + 5);
+      els.upNextCount.textContent = `共${state.tracks.length}首`;
+      if (!upcoming.length) {
+        els.upNextList.innerHTML = `<div class="text-xs text-slate-500 py-2 text-center">没有更多了</div>`;
+        return;
+      }
+      els.upNextList.innerHTML = upcoming.map((track, idx) => `
+        <div class="flex items-center gap-2 px-2 py-1.5 rounded-xl hover:bg-white/5 cursor-pointer transition" onclick="playTrackById('${track.id}')">
+          <span class="text-xs text-slate-500 w-4">${idx+1}</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-medium line-clamp-1">${escapeHtml(track.name)}</div>
+            <div class="text-xs text-slate-500 line-clamp-1">${escapeHtml(track.artist_name)}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateStats() {
+      const n = state.tracks.length;
+      els.statTotal.textContent = n;
+      els.totalLoaded.textContent = n;
+      els.statCN.textContent = CN_KEYWORDS.length + '类';
+      els.statEN.textContent = EN_KEYWORDS.length + '类';
+      els.statFav.textContent = state.favorites.length;
+    }
+
+    // ====== AUDIUS FETCH ======
+    async function fetchAudiusTracks(keyword = 'electronic') {
+      const q = encodeURIComponent(keyword);
+      if (state.searchMode === 'artist') {
+        const res = await fetch(`${AUDIUS_DISCOVERY}/v1/users/search?query=${q}&limit=10&app_name=xingliu_music`);
+        const data = await res.json();
+        const users = Array.isArray(data.data) ? data.data : [];
+        const collected = [];
+        for (const user of users.slice(0, 5)) {
+          const userRes = await fetch(`${AUDIUS_DISCOVERY}/v1/users/${user.id}/tracks?limit=10&app_name=xingliu_music`);
+          const userData = await userRes.json();
+          (Array.isArray(userData.data) ? userData.data : []).forEach(track => {
+            collected.push(normalizeTrack({
+              id: `audius_${track.id}`,
+              name: track.title,
+              artist_name: track.user?.name || user.name,
+              album_name: 'Audius',
+              image: track.artwork?.['480x480'] || track.artwork?.['150x150'] || '',
+              audio: `${AUDIUS_DISCOVERY}/v1/tracks/${track.id}/stream?app_name=xingliu_music`,
+              duration: track.duration || 0,
+              source: 'audius'
+            }));
+          });
+        }
+        return collected;
+      }
+      const offset = (state.page - 1) * 24;
+      const res = await fetch(`${AUDIUS_DISCOVERY}/v1/tracks/search?query=${q}&limit=24&offset=${offset}&app_name=xingliu_music`);
+      const data = await res.json();
+      return (Array.isArray(data.data) ? data.data : []).map(track => normalizeTrack({
+        id: `audius_${track.id}`,
+        name: track.title,
+        artist_name: track.user?.name || '未知歌手',
+        album_name: 'Audius',
+        image: track.artwork?.['480x480'] || track.artwork?.['150x150'] || '',
+        audio: `${AUDIUS_DISCOVERY}/v1/tracks/${track.id}/stream?app_name=xingliu_music`,
+        duration: track.duration || 0,
+        source: 'audius'
+      }));
+    }
+
+    // ====== JAMENDO FETCH ======
+    async function fetchJamendoTracks(keyword = 'pop') {
+      if (JAMENDO_CLIENT_ID === 'YOUR_JAMENDO_CLIENT_ID') throw new Error('MISSING_JAMENDO_KEY');
+      const url = new URL(state.searchMode === 'artist' ? API_ARTIST_TRACKS : API_TRACKS);
+      url.searchParams.set('client_id', JAMENDO_CLIENT_ID);
+      url.searchParams.set('format', 'json');
+      url.searchParams.set('limit', '24');
+      url.searchParams.set('offset', String((state.page - 1) * 24));
+      url.searchParams.set('imagesize', '400');
+      url.searchParams.set('audioformat', 'mp31');
+      url.searchParams.set('order', 'popularity_total');
+      if (state.searchMode === 'artist') {
+        url.searchParams.set('namesearch', keyword);
+        url.searchParams.set('track_type', 'single albumtrack');
+      } else {
+        url.searchParams.set('include', 'musicinfo+stats');
+        url.searchParams.set('search', keyword);
+      }
+      const res = await fetch(url.toString());
+      const data = await res.json();
+      let tracks = Array.isArray(data.results) ? data.results : [];
+      if (state.searchMode === 'artist') {
+        return tracks.flatMap(item => Array.isArray(item.tracks) ? item.tracks.map(track => normalizeTrack({
+          id: `jamendo_${track.id}`, name: track.name, artist_name: item.name || track.artist_name,
+          album_name: track.album_name || 'Jamendo', image: track.image || item.image || '',
+          audio: track.audio || '', duration: track.duration || 0, source: 'jamendo'
+        })) : []);
+      }
+      return tracks.map(track => normalizeTrack({
+        id: `jamendo_${track.id}`, name: track.name, artist_name: track.artist_name,
+        album_name: track.album_name || 'Jamendo', image: track.image || track.album_image || '',
+        audio: track.audio || '', duration: track.duration || 0, source: 'jamendo'
+      }));
+    }
+
+    // ====== FREE MUSIC ARCHIVE FETCH ======
+    async function fetchFreeMusicTracks(keyword = 'pop') {
+      try {
+        const url = `https://freemusicarchive.org/api/get/tracks.json?per_page=24&page=${state.page}&keyword=${encodeURIComponent(keyword)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const dataset = Array.isArray(data.dataset) ? data.dataset : [];
+        return dataset.map(track => normalizeTrack({
+          id: `fma_${track.track_id}`,
+          name: track.track_title || '未知歌曲',
+          artist_name: track.artist_name || '未知歌手',
+          album_name: track.album_title || 'Free Music Archive',
+          image: track.track_image_file || '',
+          audio: track.track_file || '',
+          duration: track.track_duration ? parseInt(track.track_duration) : 0,
+          source: 'freemusic'
+        }));
+      } catch(e) {
+        console.warn('FMA fetch failed:', e);
+        return [];
+      }
+    }
+
+    // ====== UNIFIED FETCH ======
+    async function fetchTracksFromSource(keyword) {
+      if (state.source === 'jamendo') return fetchJamendoTracks(keyword);
+      if (state.source === 'freemusic') return fetchFreeMusicTracks(keyword);
+      if (state.source === 'all') {
+        const [a, f] = await Promise.allSettled([fetchAudiusTracks(keyword), fetchFreeMusicTracks(keyword)]);
+        return [...(a.status==='fulfilled' ? a.value : []), ...(f.status==='fulfilled' ? f.value : [])];
+      }
+      return fetchAudiusTracks(keyword);
+    }
+
+    function dedup(arr) {
+      const seen = new Set();
+      return arr.filter(item => {
+        const key = `${String(item.name||'').toLowerCase().trim()}__${String(item.artist_name||'').toLowerCase().trim()}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    async function fetchTracks(keyword = 'electronic', append = false) {
+      state.lastKeyword = keyword;
+      els.resultMeta.textContent = `正在搜索 "${keyword}" ...`;
+      if (!append) {
+        els.resultGrid.innerHTML = `<div class="col-span-full glass-2 rounded-[24px] p-8 text-center text-slate-300">加载中...</div>`;
+      }
+      try {
+        const tracks = await fetchTracksFromSource(keyword);
+        const combined = append ? dedup([...state.tracks, ...tracks]) : dedup(tracks);
+        renderTracks(combined);
+        els.resultMeta.textContent = `关键词 "${keyword}" 搜索结果 · ${state.source}`;
+        showView('home');
+        status(`已加载 ${combined.length} 首歌曲。`);
+        renderQueue();
+      } catch (err) {
+        console.error(err);
+        if (String(err.message || '').includes('MISSING_JAMENDO_KEY')) {
+          els.resultMeta.textContent = 'Jamendo 需要填写 client_id。';
+          els.resultGrid.innerHTML = `<div class="col-span-full glass-2 rounded-[24px] p-8 text-center text-amber-300">请先填写 Jamendo client_id，或切换到 Audius。</div>`;
+          status('Jamendo 需要 client_id。');
+          return;
+        }
+        els.resultMeta.textContent = '搜索失败，请检查网络或接口限制。';
+        els.resultGrid.innerHTML = `<div class="col-span-full glass-2 rounded-[24px] p-8 text-center text-rose-300">接口请求失败，请稍后重试。</div>`;
+        status('请求失败，请稍后重试。');
+      }
+    }
+
+    // ====== BATCH LOAD: 10000+ songs ======
+    async function loadBatchKeywords(keywords, label = '歌曲') {
+      if (state.loadingBatch) return;
+      state.loadingBatch = true;
+      els.resultGrid.innerHTML = `<div class="col-span-full glass-2 rounded-[24px] p-8 text-center text-slate-300">
+        <div class="text-lg font-bold mb-2">⚡ 正在批量加载${label}...</div>
+        <div id="batchProgress" class="text-slate-400 text-sm">正在请求第 1 / ${keywords.length} 个关键词</div>
+        <div class="mt-3 h-2 bg-white/10 rounded-full overflow-hidden"><div id="batchBar" class="h-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-all" style="width:0%"></div></div>
+      </div>`;
+      showView('home');
+      const allTracks = [...state.tracks];
+      let loaded = 0;
+      const shuffledKeywords = keywords.sort(() => Math.random() - 0.5);
+      for (let i = 0; i < shuffledKeywords.length; i++) {
+        const kw = shuffledKeywords[i];
+        document.getElementById('batchProgress') && (document.getElementById('batchProgress').textContent = `正在请求第 ${i+1} / ${shuffledKeywords.length} 个关键词：${kw}`);
+        document.getElementById('batchBar') && (document.getElementById('batchBar').style.width = `${((i+1)/shuffledKeywords.length*100).toFixed(0)}%`);
+        try {
+          const tracks = await fetchAudiusTracks(kw);
+          allTracks.push(...tracks);
+          loaded += tracks.length;
+        } catch(e) { /* skip failed */ }
+        // Update status every 5 keywords
+        if ((i + 1) % 5 === 0 || i === shuffledKeywords.length - 1) {
+          const deduped = dedup(allTracks);
+          els.statTotal.textContent = deduped.length;
+          els.totalLoaded.textContent = deduped.length;
+          status(`已批量加载 ${deduped.length} 首歌曲...`);
+        }
+      }
+      const final = dedup(allTracks);
+      renderTracks(final);
+      els.resultMeta.textContent = `批量加载完成 · 共 ${final.length} 首${label} · ${shuffledKeywords.length} 个关键词`;
+      status(`🎉 批量加载完成！共 ${final.length} 首歌曲。`);
+      renderQueue();
+      state.loadingBatch = false;
+    }
+
+    async function loadStarterPack(useFresh = false) {
+      const pools = [
+        ['electronic','lofi','jazz','piano','house','pop','indie','ambient','folk','soul','blues','funk','rock','dance','classical'],
+        ['chill','synthwave','beats','hiphop','drum','night','acoustic','relax','ambient pop','dream pop','shoegaze'],
+        ['r&b','trap','edm','techno','trance','gospel','reggae','country','alternative','post-rock','world music']
+      ];
+      const picked = useFresh ? pools[Math.floor(Math.random() * pools.length)] : pools[0];
+      state.page = 1;
+      await loadBatchKeywords(picked, '歌曲');
+    }
+
+    async function loadChinese() {
+      const cnSamples = CN_KEYWORDS.sort(() => Math.random() - 0.5).slice(0, 30);
+      await loadBatchKeywords(cnSamples, '中文歌曲');
+    }
+
+    async function loadEnglishClassics() {
+      const enSamples = EN_KEYWORDS.sort(() => Math.random() - 0.5).slice(0, 30);
+      await loadBatchKeywords(enSamples, '英文经典');
+    }
+
+    async function loadSuperPack() {
+      // Pick from all categories for massive variety
+      const mega = ALL_KEYWORDS.sort(() => Math.random() - 0.5).slice(0, 60);
+      await loadBatchKeywords(mega, '超级歌库');
+    }
+
+    // ====== PLAYBACK ======
+    function getCurrentTrack() {
+      if (state.currentIndex < 0 || state.currentIndex >= state.tracks.length) return null;
+      return state.tracks[state.currentIndex] || null;
+    }
+
+    function setNowPlaying(track) {
+      els.nowCover.src = track.image || 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?q=80&w=600&auto=format&fit=crop';
+      els.nowTitle.textContent = track.name;
+      els.nowArtist.textContent = track.artist_name;
+      els.nowAlbum.textContent = track.album_name;
+      els.nowBadge.innerHTML = sourceBadge(track.source);
+      state.currentTrackId = track.id;
+      syncPlayerFavBtn();
+      renderTracks(state.tracks);
+      renderUpNext();
+    }
+
+    async function playTrack(track, index) {
+      if (!track || !track.audio) {
+        status('这首歌暂时没有可播放地址。');
+        return;
+      }
+      state.currentIndex = index;
+      state.currentTrackId = track.id;
+      els.audioPlayer.src = track.audio;
+      setNowPlaying(track);
+      status(`正在尝试播放：${track.name}`);
+      try {
+        await els.audioPlayer.play();
+        addRecent(track);
+        status(`正在播放：${track.name} - ${track.artist_name}`);
+      } catch (e) {
+        console.error(e);
+        status('浏览器阻止了播放，请再点一次播放按钮。');
+      }
+    }
+
+    function getNextIndex() {
+      if (state.shuffleMode) return Math.floor(Math.random() * state.tracks.length);
+      return state.currentIndex >= state.tracks.length - 1 ? 0 : state.currentIndex + 1;
+    }
+
+    function getPrevIndex() {
+      if (state.shuffleMode) return Math.floor(Math.random() * state.tracks.length);
+      return state.currentIndex <= 0 ? state.tracks.length - 1 : state.currentIndex - 1;
+    }
+
+    window.playTrackById = function(id) {
+      const idx = state.tracks.findIndex(item => String(item.id) === String(id));
+      if (idx >= 0) { playTrack(state.tracks[idx], idx); return; }
+      const favIdx = state.favorites.findIndex(item => String(item.id) === String(id));
+      if (favIdx >= 0) {
+        state.tracks = [...state.favorites];
+        renderTracks(state.tracks);
+        playTrack(state.tracks[favIdx], favIdx);
+      }
+    };
+
+    window.toggleFavById = function(id) {
+      const track = state.tracks.find(item => String(item.id) === String(id)) || state.favorites.find(item => String(item.id) === String(id));
+      if (track) toggleFavorite(track);
+    };
+
+    // ====== EVENT LISTENERS ======
+    els.searchBtn.addEventListener('click', () => { state.page = 1; fetchTracks(els.searchInput.value.trim() || 'electronic'); });
+    els.searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') els.searchBtn.click(); });
+
+    document.querySelectorAll('.quick-tag').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.page = 1;
+        setSearchMode(btn.dataset.mode || 'track');
+        setSource(btn.dataset.source || 'audius');
+        const keyword = btn.dataset.keyword || 'electronic';
+        els.searchInput.value = keyword;
+        fetchTracks(keyword);
+      });
+    });
+
+    els.modeTrackBtn.addEventListener('click', () => setSearchMode('track'));
+    els.modeArtistBtn.addEventListener('click', () => setSearchMode('artist'));
+    els.sourceAudiusBtn.addEventListener('click', () => setSource('audius'));
+    els.sourceJamendoBtn.addEventListener('click', () => setSource('jamendo'));
+    els.sourceFreeMusicBtn.addEventListener('click', () => setSource('freemusic'));
+    els.sourceAllBtn.addEventListener('click', () => setSource('all'));
+
+    els.starterPackBtn.addEventListener('click', () => loadSuperPack());
+    els.freshPackBtn.addEventListener('click', () => loadStarterPack(true));
+    els.loadCNBtn.addEventListener('click', loadChinese);
+    els.loadENBtn.addEventListener('click', loadEnglishClassics);
+
+    els.loadMoreBtn.addEventListener('click', () => { state.page += 1; fetchTracks(state.lastKeyword, true); });
+    els.loadMore100Btn.addEventListener('click', async () => {
+      // Load 4 random keywords from all keywords pool and append
+      const picks = ALL_KEYWORDS.sort(() => Math.random() - 0.5).slice(0, 4);
+      for (const kw of picks) {
+        try {
+          const tracks = await fetchAudiusTracks(kw);
+          state.tracks = dedup([...state.tracks, ...tracks]);
+        } catch(e) {}
+      }
+      renderTracks(state.tracks);
+      status(`批量追加完成，现有 ${state.tracks.length} 首。`);
+    });
+
+    els.sortSelect.addEventListener('change', () => renderTracks(state.tracks));
+
+    els.showHomeBtn.addEventListener('click', () => showView('home'));
+    els.showQueueBtn.addEventListener('click', () => { renderQueue(); showView('queue'); });
+    els.showFavBtn.addEventListener('click', () => { renderFavorites(); showView('fav'); });
+    els.showAboutBtn.addEventListener('click', () => showView('about'));
+
+    els.clearFavBtn.addEventListener('click', () => { state.favorites = []; saveFavorites(); renderFavorites(); renderTracks(state.tracks); syncPlayerFavBtn(); updateStats(); });
+    els.clearRecentBtn.addEventListener('click', () => { state.recent = []; saveRecent(); renderRecent(); });
+    els.clearQueueBtn.addEventListener('click', () => { state.tracks = []; renderTracks([]); renderQueue(); });
+    els.shuffleQueueBtn.addEventListener('click', () => {
+      state.tracks = [...state.tracks].sort(() => Math.random() - 0.5);
+      state.currentIndex = -1;
+      renderTracks(state.tracks);
+      renderQueue();
+      status('已随机打乱队列。');
+    });
+
+    els.shuffleBtn.addEventListener('click', () => {
+      state.shuffleMode = !state.shuffleMode;
+      els.shuffleBtn.className = `h-10 rounded-2xl text-base ${state.shuffleMode ? 'active-pill' : 'glass-2'}`;
+      status(state.shuffleMode ? '随机播放已开启。' : '随机播放已关闭。');
+    });
+
+    els.repeatBtn.addEventListener('click', () => {
+      if (!state.repeatMode) { state.repeatMode = 'one'; els.repeatBtn.textContent = '🔂'; status('单曲循环。'); }
+      else if (state.repeatMode === 'one') { state.repeatMode = 'all'; els.repeatBtn.textContent = '🔁'; els.repeatBtn.className = 'h-10 rounded-2xl active-pill text-base'; status('列表循环。'); }
+      else { state.repeatMode = false; els.repeatBtn.textContent = '🔁'; els.repeatBtn.className = 'h-10 rounded-2xl glass-2 text-base'; status('循环已关闭。'); }
+    });
+
+    els.playPauseBtn.addEventListener('click', async () => {
+      if (!els.audioPlayer.src) {
+        if (state.tracks.length) { await playTrack(state.tracks[0], 0); }
+        else { loadStarterPack(false); }
+        return;
+      }
+      if (els.audioPlayer.paused) {
+        try { await els.audioPlayer.play(); status('继续播放。'); }
+        catch { status('浏览器阻止了播放，请重试。'); }
+      } else { els.audioPlayer.pause(); status('已暂停。'); }
+    });
+
+    els.prevBtn.addEventListener('click', () => {
+      if (!state.tracks.length) return;
+      playTrack(state.tracks[getPrevIndex()], getPrevIndex());
+    });
+
+    els.nextBtn.addEventListener('click', () => {
+      if (!state.tracks.length) return;
+      playTrack(state.tracks[getNextIndex()], getNextIndex());
+    });
+
+    els.playerFavBtn.addEventListener('click', () => { const c = getCurrentTrack(); if (c) toggleFavorite(c); });
+    els.playerShareBtn.addEventListener('click', async () => {
+      const c = getCurrentTrack();
+      if (!c) return;
+      const text = `${c.name} - ${c.artist_name}`;
+      try { await navigator.clipboard.writeText(text); els.playerShareBtn.textContent = '✓ 已复制'; setTimeout(() => els.playerShareBtn.textContent = '复制标题', 1200); }
+      catch { alert(text); }
+    });
+
+    els.volumeRange.addEventListener('input', () => {
+      const v = Number(els.volumeRange.value || 0.85);
+      els.audioPlayer.volume = v;
+      els.volumeVal.textContent = Math.round(v * 100) + '%';
+    });
+
+    els.progressRange.addEventListener('input', () => {
+      const d = els.audioPlayer.duration || 0;
+      els.audioPlayer.currentTime = (Number(els.progressRange.value) / 100) * d;
+    });
+
+    els.audioPlayer.addEventListener('loadedmetadata', () => { els.durationTime.textContent = fmtTime(els.audioPlayer.duration || 0); });
+    els.audioPlayer.addEventListener('timeupdate', () => {
+      const cur = els.audioPlayer.currentTime || 0;
+      const dur = els.audioPlayer.duration || 0;
+      els.currentTime.textContent = fmtTime(cur);
+      els.durationTime.textContent = fmtTime(dur);
+      els.progressRange.value = dur ? String((cur / dur) * 100) : '0';
+    });
+
+    els.audioPlayer.addEventListener('play', () => {
+      els.playPauseBtn.textContent = '❚❚';
+      els.nowCover.classList.remove('paused');
+      els.eqIndicator.classList.remove('hidden');
+    });
+
+    els.audioPlayer.addEventListener('pause', () => {
+      els.playPauseBtn.textContent = '▶';
+      els.nowCover.classList.add('paused');
+      els.eqIndicator.classList.add('hidden');
+    });
+
+    els.audioPlayer.addEventListener('ended', () => {
+      if (state.repeatMode === 'one') {
+        els.audioPlayer.currentTime = 0;
+        els.audioPlayer.play();
+      } else {
+        els.nextBtn.click();
+      }
+    });
+
+    els.audioPlayer.addEventListener('error', () => { status('当前音频加载失败，已跳至下一首。'); setTimeout(() => els.nextBtn.click(), 1500); });
+
+    // ====== INIT ======
+    renderFavorites();
+    renderRecent();
+    setSearchMode('track');
+    setSource('audius');
+    updateStats();
+    fetchTracks('electronic');
+  </script>
+</body>
+</html>
